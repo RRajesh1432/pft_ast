@@ -1,0 +1,19 @@
+services:
+  backend:
+    build: .
+    container_name: pft_ast_backend
+    ports:
+      - "7860:7860"
+    volumes:
+      - pft_data:/data
+    environment:
+      PORT: 7860
+      DATA_DIR: /data
+      NTFY_TOPIC: "pftast-rajesh-2024"
+      ANTHROPIC_API_KEY: ""
+      FRONTEND_URL: "http://localhost:3000"
+    restart: unless-stopped
+
+volumes:
+  pft_data:
+    driver: local

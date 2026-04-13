@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060c17">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PFT-AST">
+<title>PFT-AST · Analyze</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/app.css">
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<style>
+.az-layout{display:grid;grid-template-columns:360px 1fr;gap:16px;align-items:start}
+.az-sticky{position:sticky;top:70px;display:flex;flex-direction:column;gap:14px}
+.az-results{display:flex;flex-direction:column;gap:14px}
+.res-hero{display:grid;grid-template-columns:auto 1fr;gap:18px;padding:18px 20px;align-items:center}
+.grw{position:relative;width:120px;height:120px;flex-shrink:0}
+.grw canvas{display:block}
+.grc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.grpct{font-size:26px;font-weight:900;font-family:'Orbitron',monospace;line-height:1}
+.grtau{font-size:9px;color:var(--t3);margin-top:3px}
+.rhi{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.rbadge{display:inline-flex;align-items:center;gap:5px;padding:5px 14px;border-radius:20px;font-size:12px;font-weight:800;letter-spacing:1.5px}
+.rbadge.HIGH{background:rgba(255,23,68,.15);color:#ff1744;border:1px solid rgba(255,23,68,.35)}
+.rbadge.MEDIUM{background:rgba(255,193,7,.15);color:#ffc107;border:1px solid rgba(255,193,7,.35)}
+.rbadge.SAFE{background:rgba(0,230,118,.12);color:#00e676;border:1px solid rgba(0,230,118,.3)}
+.cpill{font-size:9px;font-weight:700;padding:3px 10px;border-radius:12px;background:rgba(0,230,118,.15);color:#00e676;border:1px solid rgba(0,230,118,.3);display:none}
+.cpill.show{display:inline-flex;align-items:center;gap:4px}
+.tbars{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.tbr{display:flex;align-items:center;gap:8px}
+.tbn{font-size:10px;color:var(--t2);width:76px;flex-shrink:0;text-transform:capitalize}
+.tbt{flex:1;height:5px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden}
+.tbf{height:100%;border-radius:3px;transition:width .6s ease}
+.tbf.hi{background:linear-gradient(90deg,#ff1744,#ff6d00)}
+.tbf.med{background:linear-gradient(90deg,#ffc107,#ff9800)}
+.tbf.lo{background:rgba(0,229,255,.35)}
+.tbp{font-size:9px;color:var(--t3);width:34px;text-align:right;font-family:monospace}
+.tbp.flag{color:#ff5252;font-weight:700}
+.ai-hdr{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--b);background:rgba(99,102,241,.04)}
+.ai-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:12px;font-size:9px;font-weight:700;letter-spacing:1px;background:rgba(99,102,241,.15);color:#818cf8;border:1px solid rgba(99,102,241,.3)}
+.ai-body{padding:14px 16px}
+.ai-spin{width:18px;height:18px;border:2px solid rgba(99,102,241,.3);border-top-color:#818cf8;border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-loading{display:flex;align-items:center;gap:10px;padding:20px 16px;color:var(--t3);font-size:12px}
+.ai-sum{font-size:14px;font-weight:600;color:var(--t1);line-height:1.5;margin-bottom:14px;padding:10px 14px;border-radius:8px;background:rgba(255,255,255,.03);border-left:3px solid #818cf8}
+.ai-sum.threat{border-left-color:#ff5252}
+.ai-sum.safe{border-left-color:#00e676}
+.ai-secs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ai-sl{font-size:9px;letter-spacing:2px;color:var(--t3);text-transform:uppercase;margin-bottom:5px}
+.ai-st{font-size:12px;color:var(--t2);line-height:1.6}
+.ai-act{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:12px;font-weight:600;color:var(--t1);line-height:1.5;border:1px solid rgba(0,229,255,.2);background:rgba(0,229,255,.05);display:flex;align-items:flex-start;gap:8px}
+.ai-act.threat{border-color:rgba(255,23,68,.3);background:rgba(255,23,68,.05)}
+.vrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vimg{width:100%;border-radius:6px;display:block}
+.vempty{display:flex;align-items:center;justify-content:center;height:80px;color:var(--t3);font-size:11px}
+.sscroll{display:flex;gap:10px;overflow-x:auto;padding:0 16px 16px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.1) transparent}
+.sscroll::-webkit-scrollbar{height:4px}
+.sscroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:2px}
+.sc{flex-shrink:0;min-width:130px;padding:10px 12px;border-radius:10px;border:1px solid var(--b);background:var(--bg2)}
+.sc.threat{border-color:rgba(255,23,68,.4);background:rgba(255,23,68,.04)}
+.sc-t{font-size:9px;color:var(--t3);font-family:monospace;margin-bottom:4px}
+.sc-l{font-size:11px;color:var(--t1);font-weight:600;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-l.t{color:#ff5252}
+.sc-bb{height:4px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;margin-bottom:5px}
+.sc-b{height:100%;border-radius:2px;background:rgba(0,229,255,.5);transition:width .5s}
+.sc-b.t{background:linear-gradient(90deg,#ff1744,#ff6d00)}
+.sc-f{font-size:9px;font-weight:700;padding:2px 7px;border-radius:8px;display:inline-block;margin-top:2px}
+.sc-f.t{background:rgba(255,23,68,.2);color:#ff5252}
+.sc-f.s{background:rgba(0,230,118,.12);color:#00e676}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px 16px}
+.mchip{padding:10px;border-radius:8px;background:var(--bg2);border:1px solid var(--b)}
+.mval{font-size:18px;font-weight:800;color:var(--t1);font-family:'Orbitron',monospace}
+.mval.d{color:#ff5252}
+.mlbl{font-size:9px;letter-spacing:1.5px;color:var(--t3);text-transform:uppercase;margin-top:2px}
+.drules{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px 14px}
+.dp{font-size:9px;font-weight:700;padding:3px 10px;border-radius:12px}
+.dp.on{background:rgba(255,23,68,.15);color:#ff5252;border:1px solid rgba(255,23,68,.3)}
+.dp.off{background:rgba(255,255,255,.04);color:var(--t3);border:1px solid var(--b)}
+@media(max-width:900px){.az-layout{grid-template-columns:1fr}.az-sticky{position:static}}
+@media(max-width:600px){.res-hero{gap:12px;padding:14px}.grw{width:90px;height:90px}.grpct{font-size:20px}.ai-secs{grid-template-columns:1fr}.vrow{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="overlay" id="overlay" onclick="closeNav()"></div>
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-top"><div class="logo-mark"><svg width="34" height="34" viewBox="0 0 34 34" fill="none"><circle cx="17" cy="17" r="15" stroke="#00e5ff" stroke-width="1" opacity=".2"/><circle cx="17" cy="17" r="9" stroke="#00e5ff" stroke-width="1" opacity=".5"/><circle cx="17" cy="17" r="3" fill="#00e5ff"/><line x1="17" y1="2" x2="17" y2="8" stroke="#00e5ff" stroke-width="1.5"/><line x1="17" y1="26" x2="17" y2="32" stroke="#00e5ff" stroke-width="1.5"/><line x1="2" y1="17" x2="8" y2="17" stroke="#00e5ff" stroke-width="1.5"/><line x1="26" y1="17" x2="32" y2="17" stroke="#00e5ff" stroke-width="1.5"/></svg></div><div><div class="app-name">PFT-AST</div><div class="app-tag">Threat Intelligence</div></div><button class="sidebar-close" onclick="closeNav()">✕</button></div>
+  <div class="live-pill" id="livePill"><span class="live-dot" id="liveDot"></span><span id="liveLabel">CONNECTING...</span></div>
+  <nav class="sidebar-nav">
+    <a href="/" class="nav-a" data-p="dashboard"><svg class="nav-ic" viewBox="0 0 18 18" fill="currentColor"><rect x="1" y="1" width="7" height="7" rx="1.5"/><rect x="10" y="1" width="7" height="7" rx="1.5"/><rect x="1" y="10" width="7" height="7" rx="1.5"/><rect x="10" y="10" width="7" height="7" rx="1.5"/></svg>Dashboard</a>
+    <a href="/pages/analyze.html" class="nav-a on" data-p="analyze"><svg class="nav-ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="7" r="3.5"/><path d="M4 12c0 3.8 10 3.8 10 0"/><line x1="9" y1="15" x2="9" y2="17"/></svg>Analyze Audio</a>
+    <a href="/pages/history.html" class="nav-a" data-p="history"><svg class="nav-ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="7"/><polyline points="9,5 9,9 12,11"/></svg>History</a>
+    <a href="/pages/alerts.html" class="nav-a" data-p="alerts"><svg class="nav-ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 2a5 5 0 0 0-5 5v4l-1.5 2h13L14 11V7a5 5 0 0 0-5-5z"/><path d="M7 15a2 2 0 0 0 4 0"/></svg>Alerts<span class="nav-badge" id="navAlertBadge">0</span></a>
+  </nav>
+</aside>
+<nav class="bot-nav"><div class="bot-nav-inner">
+  <a href="/" class="bn" data-p="dashboard"><svg class="bn-ic" viewBox="0 0 22 22" fill="currentColor"><rect x="1" y="1" width="8" height="8" rx="1.5"/><rect x="13" y="1" width="8" height="8" rx="1.5"/><rect x="1" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>Dashboard</a>
+  <a href="/pages/analyze.html" class="bn on" data-p="analyze"><svg class="bn-ic" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="8" r="4"/><path d="M5 14c0 4.5 12 4.5 12 0"/><line x1="11" y1="18" x2="11" y2="21"/></svg>Analyze</a>
+  <a href="/pages/history.html" class="bn" data-p="history"><svg class="bn-ic" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><polyline points="11,7 11,11 14,13"/></svg>History</a>
+  <a href="/pages/alerts.html" class="bn" data-p="alerts"><svg class="bn-ic" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 2a6 6 0 0 0-6 6v5L3 16h16l-2-3V8a6 6 0 0 0-6-6z"/><path d="M8.5 18a2.5 2.5 0 0 0 5 0"/></svg>Alerts<span class="bn-bdg" id="bnAlertDot">0</span></a>
+</div></nav>
+
+<div class="shell">
+<header class="topbar">
+  <div class="topbar-l">
+    <button class="hamburger" onclick="openNav()"><span></span><span></span><span></span></button>
+    <div><div class="topbar-title">Analyze Audio</div><div class="topbar-sub">Upload or record · Real-time threat detection + AI explanation</div></div>
+  </div>
+  <div class="topbar-r">
+    <div class="conn-badge" id="connBadge"><span class="cbd"></span><span>Live</span></div>
+    <button class="bell-btn" id="bellBtn" onclick="location.href='/pages/alerts.html'"><svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7.5 1A4.5 4.5 0 0 0 3 5.5v4L1.5 12h12L12 9.5v-4A4.5 4.5 0 0 0 7.5 1z"/><path d="M5.5 13a2 2 0 0 0 4 0"/></svg><span class="bell-ct" id="bellCount">0</span></button>
+    <div class="status-chip" id="statusChip"><span class="sdot"></span><span class="status-txt">SAFE</span></div>
+  </div>
+</header>
+
+<main class="main">
+  <div class="alert-banner" id="alertBanner"><span class="ab-icon">⚠</span><div class="ab-body"><div class="ab-title">ACOUSTIC THREAT DETECTED</div><div class="ab-detail" id="bannerDetail">—</div></div><button class="ab-close" onclick="closeBanner()">✕</button></div>
+  <div id="modelBanner" class="model-banner loading" style="display:none;padding:10px 16px;border-radius:8px;font-size:11px;font-weight:600;letter-spacing:1px;margin-bottom:12px;"></div>
+
+  <div class="az-layout">
+
+    <!-- LEFT INPUT PANEL -->
+    <div class="az-sticky">
+      <div class="card">
+        <div class="tabs">
+          <button class="tab-btn on" data-tab="upload" onclick="switchTab('upload')"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 1v8M3 4l3-3 3 3"/><path d="M1 11h10"/></svg> Upload</button>
+          <button class="tab-btn" data-tab="record" onclick="switchTab('record')"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="5" r="2.5"/><path d="M2 8c0 3 8 3 8 0"/><line x1="6" y1="10" x2="6" y2="11.5"/></svg> Record</button>
+        </div>
+        <div class="tab-pane on" id="pane-upload">
+          <div class="dz" id="dropzone">
+            <div class="dz-icon"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#00e5ff" stroke-width="1.2" opacity=".5"><path d="M18 5v18M11 12l7-7 7 7"/><path d="M5 28h26"/><path d="M5 22c0 4 26 4 26 0" opacity=".3"/></svg></div>
+            <div class="dz-title">Drop audio file here</div>
+            <div class="dz-sub">WAV · MP3 · FLAC · OGG · M4A · WebM</div>
+            <button class="btn-ghost" type="button">Browse Files</button>
+          </div>
+          <input type="file" id="audioIn" accept="audio/*" hidden>
+          <div class="file-chip" id="fileChip"><span class="fc-icon">♪</span><div class="fc-info"><div class="fc-name" id="fcName">—</div><div class="fc-size" id="fcSize">—</div></div><button class="fc-rm" onclick="clearFile()">✕</button></div>
+          <button class="btn-primary" onclick="analyzeUpload()"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3,2 12,6.5 3,11"/></svg> Analyze Audio</button>
+        </div>
+        <div class="tab-pane" id="pane-record">
+          <div class="rec-mode-tabs">
+            <button class="rec-mode-btn on" id="modeSnap" onclick="switchRecMode('snap')">&#x1F4F7; Single Shot</button>
+            <button class="rec-mode-btn" id="modeLive" onclick="switchRecMode('live')">&#x1F534; Continuous</button>
+          </div>
+          <div id="recModeSnap">
+            <div class="rec-wrap">
+              <div class="rec-viz"><canvas id="recC"></canvas><div class="rec-viz-lbl" id="recVizLbl">Ready</div></div>
+              <div class="rec-timer" id="recTimer">00:00</div>
+              <div class="rec-btns">
+                <button class="btn-rec" id="btnRec" onclick="toggleRec()"><span class="rec-blinker"></span><span id="recBtnLbl">Record</span></button>
+                <button class="btn-analyze-r" id="btnAnalyzeRec" onclick="analyzeRec()" disabled><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><polygon points="2,1 11,6 2,11"/></svg> Analyze</button>
+              </div>
+              <p style="font-size:9px;color:var(--t3);text-align:center;margin-top:4px">Max 60s · Analyze after stop</p>
+            </div>
+          </div>
+          <div id="recModeLive" style="display:none">
+            <div class="rec-wrap">
+              <div class="rec-viz"><canvas id="recCLive"></canvas><div class="rec-viz-lbl" id="recVizLblLive">Ready for live</div></div>
+              <div class="live-status-badge" id="liveStatusBadge" style="display:none"><span class="live-dot"></span><span id="liveChunkLabel">Starting...</span></div>
+              <div style="display:flex;justify-content:center;margin:10px 0"><button class="btn-live-rec" id="btnLiveRec" onclick="startLiveRec()">&#x1F534; Start Live Analysis</button></div>
+              <p style="font-size:10px;color:var(--t3);text-align:center"><b>10s chunks</b> · Auto-analyzed · Threat → instant ntfy alert</p>
+              <div class="live-chunk-hdr"><span>Live Stream</span></div>
+              <div class="live-chunk-feed" id="liveChunkFeed"><div style="padding:10px;font-size:11px;color:var(--t3)">Chunks appear here...</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:14px 16px">
+        <div style="font-size:9px;letter-spacing:2px;color:var(--t3);margin-bottom:8px">THREAT SET C_t</div>
+        <div class="threat-tags"><span class="ttag">Gunshot</span><span class="ttag">Explosion</span><span class="ttag">Glass</span><span class="ttag">Scream</span><span class="ttag">Siren</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px">
+          <div style="font-size:10px;color:var(--t2)">Macro-F1 <span style="color:var(--teal);font-weight:700">0.88</span></div>
+          <div style="font-size:10px;color:var(--t2)">AUC <span style="color:var(--teal);font-weight:700">0.962</span></div>
+          <div style="font-size:10px;color:var(--t2)">Recall <span style="color:var(--teal);font-weight:700">0.98</span></div>
+          <div style="font-size:10px;color:var(--t2)">FAR <span style="color:#ffc107;font-weight:700">3.2%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT RESULTS PANEL -->
+    <div class="az-results" id="azResults">
+
+      <!-- Empty state -->
+      <div class="card" id="emptyState" style="padding:56px 20px;text-align:center">
+        <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="rgba(0,229,255,.2)" stroke-width="1.5" style="margin:0 auto 14px;display:block"><circle cx="24" cy="24" r="20"/><circle cx="24" cy="24" r="10"/><circle cx="24" cy="24" r="3" fill="rgba(0,229,255,.25)" stroke="none"/><line x1="24" y1="4" x2="24" y2="12"/><line x1="24" y1="36" x2="24" y2="44"/><line x1="4" y1="24" x2="12" y2="24"/><line x1="36" y1="24" x2="44" y2="24"/></svg>
+        <div style="font-size:13px;font-weight:600;color:var(--t2);margin-bottom:6px">Ready to analyze</div>
+        <div style="font-size:11px;color:var(--t3)">Upload or record audio for full acoustic threat analysis with AI explanation, spectrogram, and temporal breakdown</div>
+      </div>
+
+      <!-- RESULT 1: HERO CARD -->
+      <div class="card" id="heroCard" style="display:none">
+        <div class="card-hd"><span class="card-title">THREAT ANALYSIS RESULT</span><span class="cpill" id="cachePill">⚡ CACHED</span></div>
+        <div class="res-hero">
+          <div class="grw"><canvas id="resGaugeC" width="120" height="120"></canvas><div class="grc"><div class="grpct" id="resGaugePct">—</div><div class="grtau">τ = 0.75</div></div></div>
+          <div>
+            <div class="rhi"><span class="rbadge SAFE" id="resRiskBadge">SAFE</span><span style="font-size:10px;color:var(--t3)" id="resTimestamp">—</span></div>
+            <div class="tbars" id="resThrBars"></div>
+          </div>
+        </div>
+        <div class="drules" id="detRules" style="display:none">
+          <span class="dp off" id="ruleScore">Score threshold</span>
+          <span class="dp off" id="ruleTopRank">Top-rank</span>
+          <span class="dp off" id="ruleTop2">Top-2 class</span>
+        </div>
+      </div>
+
+      <!-- RESULT 2: AI EXPLANATION -->
+      <div class="card" id="aiCard" style="display:none">
+        <div class="ai-hdr"><span class="ai-badge">✦ AI EXPLANATION</span><span style="font-size:10px;color:var(--t3);margin-left:auto">Claude Haiku</span></div>
+        <div id="aiLoading" class="ai-loading"><div class="ai-spin"></div>Generating AI explanation...</div>
+        <div id="aiBody" class="ai-body" style="display:none">
+          <div class="ai-sum safe" id="aiSummary">—</div>
+          <div class="ai-secs">
+            <div><div class="ai-sl">What was heard</div><div class="ai-st" id="aiHeard">—</div></div>
+            <div><div class="ai-sl">Threat assessment</div><div class="ai-st" id="aiAssessment">—</div></div>
+          </div>
+          <div class="ai-act safe" id="aiAction">
+            <span style="font-size:14px;flex-shrink:0;margin-top:1px">→</span>
+            <div><div style="font-size:9px;letter-spacing:2px;color:var(--t3);margin-bottom:3px">RECOMMENDED ACTION</div><span id="aiActionTxt">—</span></div>
+          </div>
+          <div style="margin-top:8px;padding:8px 12px;background:rgba(255,255,255,.02);border-radius:6px">
+            <span style="font-size:9px;color:var(--t3)">Confidence: </span><span id="aiConfNote" style="font-size:10px;color:var(--t2)">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESULT 3: TOP CLASSES -->
+      <div class="card" id="classesCard" style="display:none">
+        <div class="card-hd"><span class="card-title">TOP AUDIOSET CLASSES</span></div>
+        <div style="font-size:9px;color:var(--t3);padding:2px 16px 8px">Sigmoid probabilities across 527 labels</div>
+        <div class="cls-list" id="resClasses" style="padding:0 16px 14px"></div>
+      </div>
+
+      <!-- RESULT 4: WAVEFORM + SPECTROGRAM -->
+      <div class="vrow" id="visualsCard" style="display:none">
+        <div class="card"><div class="card-hd"><span class="card-title">WAVEFORM</span></div>
+          <div style="font-size:9px;color:var(--t3);padding:2px 16px 8px">Normalized · 16 kHz</div>
+          <div style="padding:0 14px 14px"><img id="resWave" class="vimg" style="display:none"><div class="vempty" id="waveEmpty">Generating...</div></div>
+        </div>
+        <div class="card"><div class="card-hd"><span class="card-title">LOG-MEL SPECTROGRAM</span></div>
+          <div style="font-size:9px;color:var(--t3);padding:2px 16px 8px">128 bands · 25ms window</div>
+          <div style="padding:0 14px 14px"><img id="resSpec" class="vimg" style="display:none"><div class="vempty" id="specEmpty">Generating...</div></div>
+        </div>
+      </div>
+
+      <!-- RESULT 5: TEMPORAL SEGMENTS -->
+      <div class="card" id="segCard" style="display:none">
+        <div class="card-hd"><span class="card-title">TEMPORAL SEGMENTS</span></div>
+        <div style="font-size:9px;color:var(--t3);padding:2px 16px 8px">5 independent frame classifications · swipe →</div>
+        <div class="sscroll" id="resSegs"></div>
+      </div>
+
+      <!-- RESULT 6: METADATA -->
+      <div class="card" id="metaCard" style="display:none">
+        <div class="card-hd"><span class="card-title">AUDIO METADATA</span></div>
+        <div class="mgrid" id="resMeta"></div>
+      </div>
+
+    </div>
+  </div>
+</main>
+</div>
+
+<div class="loader" id="loader"><div class="loader-box"><div class="sonar"><div class="s-ring"></div><div class="s-ring"></div><div class="s-ring"></div><div class="s-core"></div></div><div class="loader-title">Analyzing with PFT-AST</div><div class="loader-msg" id="loaderMsg">Uploading audio...</div><div class="loader-timer" id="loaderTimer"></div></div></div>
+<div class="hist-modal" id="histModal" onclick="if(event.target===this)closeHistoryModal()"><div class="hist-modal-inner"><div class="hist-modal-topbar"><span style="font-size:13px;font-weight:700;color:var(--t1)">Full Analysis Report</span><button class="hist-modal-close" onclick="closeHistoryModal()">✕ Close</button></div><div class="hist-modal-body" id="histModalBody"></div></div></div>
+<script src="/config.js"></script>
+<script src="/app.js"></script>
+<script>window.PAGE='analyze'; initPage();</script>
+</body>
+</html>
